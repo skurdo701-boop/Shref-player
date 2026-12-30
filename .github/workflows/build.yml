@@ -25,6 +25,7 @@ jobs:
             curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VER}-bin.zip" -o /tmp/gradle.zip
             unzip -q /tmp/gradle.zip -d /tmp/gradle-dist
             mkdir -p /tmp/gw-init
+            printf 'rootProject.name = "temp"\n' > /tmp/gw-init/settings.gradle
             (cd /tmp/gw-init && /tmp/gradle-dist/gradle-${GRADLE_VER}/bin/gradle wrapper --gradle-version "${GRADLE_VER}" --distribution-type bin)
             cp /tmp/gw-init/gradlew ./gradlew
             cp /tmp/gw-init/gradlew.bat ./gradlew.bat
