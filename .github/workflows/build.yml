@@ -18,18 +18,18 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Check Android SDK
-        run: |
-          echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          ls -la "${ANDROID_HOME:-/usr/local/lib/android/sdk}" || true
-
       - name: Create Gradle Wrapper if missing
         run: |
           if [ ! -f ./gradlew ]; then
             GRADLE_VER="8.7"
             curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VER}-bin.zip" -o /tmp/gradle.zip
             unzip -q /tmp/gradle.zip -d /tmp/gradle-dist
-            /tmp/gradle-dist/gradle-${GRADLE_VER}/bin/gradle wrapper --gradle-version "${GRADLE_VER}" --distribution-type bin
+            mkdir -p /tmp/gw-init
+            (cd /tmp/gw-init && /tmp/gradle-dist/gradle-${GRADLE_VER}/bin/gradle wrapper --gradle-version "${GRADLE_VER}" --distribution-type bin)
+            cp /tmp/gw-init/gradlew ./gradlew
+            cp /tmp/gw-init/gradlew.bat ./gradlew.bat
+            mkdir -p gradle/wrapper
+            cp /tmp/gw-init/gradle/wrapper/* gradle/wrapper/
           fi
           chmod +x gradlew
 
