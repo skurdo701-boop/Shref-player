@@ -1,10 +1,54 @@
-   - name: Build Debug APK
-     env:
-       ANDROID_HOME: /usr/local/lib/android/sdk
-     run: |
-       echo "--- settings.gradle.kts ---"
-       cat settings.gradle.kts || true
-       echo "--- gradle.properties ---"
-       cat gradle.properties || true
-       ./gradlew assembleDebug --no-daemon --stacktrace
-       
+name: Build Debug APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Create Gradle Wrapper if missing
+        run: |
+          if [ ! -f ./gradlew ]; then
+            GRADLE_VER="8.7"
+            curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VER}-bin.zip" -o /tmp/gradle.zip
+            unzip -q /tmp/gradle.zip -d /tmp/gradle-dist
+            mkdir -p /tmp/gw-init
+            printf 'rootProject.name = "temp"\n' > /tmp/gw-init/settings.gradle
+            (cd /tmp/gw-init && /tmp/gradle-dist/gradle-${GRADLE_VER}/bin/gradle wrapper --gradle-version "${GRADLE_VER}" --distribution-type bin)
+            cp /tmp/gw-init/gradlew ./gradlew
+            cp /tmp/gw-init/gradlew.bat ./gradlew.bat
+            mkdir -p gradle/wrapper
+            cp /tmp/gw-init/gradle/wrapper/* gradle/wrapper/
+          fi
+          chmod +x gradlew
+
+      - name: Print project config
+        run: |
+          echo "--- settings.gradle.kts ---"
+          cat settings.gradle.kts || true
+          echo "--- gradle.properties ---"
+          cat gradle.properties || true
+
+      - name: Build Debug APK
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: shref-player-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          
